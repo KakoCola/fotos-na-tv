@@ -310,7 +310,7 @@ private fun FitaMiniaturas(
     ) {
         BoxWithConstraints(Modifier.padding(vertical = 6.dp)) {
             // 4 miniaturas normais + 1 com 35% a mais, com espaços entre elas.
-            val altura = (maxHeight - 4 * 6.dp) / 5.35f
+            val altura = (maxHeight - 24.dp) / 5.35f
             Column(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
