@@ -1,0 +1,55 @@
+name: Gerar APKs
+
+# Gera os instaladores (APK) do celular e do Fire TV a cada mudança.
+# - Em qualquer branch/PR: os APKs ficam em "Artifacts" da execução.
+# - Na branch main: também publica uma "Release" com links fixos de download.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Compilar os dois apps
+        run: ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }}
+
+      - name: Organizar os APKs
+        run: |
+          mkdir -p saida
+          cp celular/build/outputs/apk/release/celular-release.apk saida/FotosNaTV-celular.apk
+          cp tv/build/outputs/apk/release/tv-release.apk saida/FotosNaTV-tv.apk
+          ls -la saida
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: FotosNaTV-apks-${{ github.run_number }}
+          path: saida/*.apk
+
+      - name: Publicar Release (só na main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" saida/*.apk \
+            --title "Fotos na TV 1.0.${{ github.run_number }}" \
+            --notes "Instaladores gerados automaticamente a partir de ${{ github.sha }}." \
+            --latest
